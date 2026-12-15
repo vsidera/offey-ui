@@ -177,6 +177,7 @@ dd { font-size: 14px; line-height: 1.55; overflow-wrap: anywhere; margin-top: 5p
 .leaderboard thead th { font-size: 13px; color: #536078; background: #f8fafe; padding-block: 13px }
 .leaderboard tbody tr, .winners li + li { border-top: 1px solid var(--line) }
 .leaderboard tbody th, .leaderboard td:last-child { font-weight: 700 }
+.leaderboard tbody th, .winners strong { white-space: nowrap }
 .leaderboard td:last-child { color: #165ee6 }
 .rank { display: inline-grid; place-items: center; margin-right: 14px; width: 30px; height: 30px; border-radius: 50%; font-size: 13px; color: var(--muted) }
 tr:nth-child(1) .rank { background: #fff2c9; color: #935700 }

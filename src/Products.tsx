@@ -1,20 +1,19 @@
-import { Award, ChartColumn, Trophy } from 'lucide-react'
+import { Award, CalendarDays, ChartColumn, Trophy } from 'lucide-react'
 import { SignalWaves } from './Illustrations'
 
 const leaderboard = [
-  { player: 'Amani K.', prize: 10000, score: 9840 },
-  { player: 'Brian M.', prize: 7500, score: 9620 },
-  { player: 'Zuri A.', prize: 5000, score: 9450 },
-  { player: 'David O.', prize: 3000, score: 8910 },
-  { player: 'Neema W.', prize: 2000, score: 8750 },
-  { player: 'James N.', prize: 1000, score: 8320 },
+  { player: '0712 *** 482', prize: 10000, score: 9840 },
+  { player: '0724 *** 916', prize: 7500, score: 9620 },
+  { player: '0113 *** 205', prize: 5000, score: 9450 },
+  { player: '0798 *** 637', prize: 3000, score: 8910 },
+  { player: '0745 *** 351', prize: 2000, score: 8750 },
+  { player: '0706 *** 824', prize: 1000, score: 8320 },
 ]
 
 const winners = [
-  { player: 'Faith N.', prize: 10000 },
-  { player: 'Kevin O.', prize: 10000 },
-  { player: 'Imani M.', prize: 7500 },
-  { player: 'Felix K.', prize: 7500 },
+  { player: '0722 *** 164', prize: 10000 },
+  { player: '0115 *** 783', prize: 10000 },
+  { player: '0718 *** 529', prize: 7500 },
 ]
 
 // Oldest to newest, excluding the current partial month.
@@ -23,9 +22,9 @@ const total = rewards.reduce((sum, count) => sum + count, 0)
 const scaleMax = Math.ceil(Math.max(...rewards) / 500) * 500
 const number = new Intl.NumberFormat('en-GB')
 
-function monthLabel(today: Date, monthsAgo: number) {
+function monthLabel(today: Date, monthsAgo: number, month: 'short' | 'long' = 'short') {
   const date = new Date(today.getFullYear(), today.getMonth() - monthsAgo, 1)
-  return date.toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })
+  return date.toLocaleDateString('en-GB', { month, year: 'numeric' })
 }
 
 function ProductBanner({ title, period }: { title: string, period: string }) {
@@ -66,8 +65,8 @@ export function Games() {
           <ul>
             {winners.map(({ player, prize }, index) => (
               <li key={player}>
-                <span className="avatar" aria-hidden="true">{player[0]}</span>
-                <div>{player}<small>{monthLabel(today, index + 1)}</small></div>
+                <span className="avatar" aria-hidden="true"><CalendarDays /></span>
+                <div>{monthLabel(today, index + 1, 'long')}<small>{player}</small></div>
                 <strong>KES {number.format(prize)}</strong>
               </li>
             ))}
