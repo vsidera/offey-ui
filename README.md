@@ -1,6 +1,8 @@
 # Offey Media dashboard
 
-SDP looks up subscription and billing information for one MSISDN and offer. DIY, Skiza and Data are reserved for future releases.
+SDP looks up subscription and billing information for one MSISDN and offer. Games and Data use sample figures. DIY and Skiza are reserved for future releases.
+
+Edit `src/Products.tsx` to change the sample data. Games lists players in rank order with prizes in KES and previous winners from newest to oldest. Data charts reward counts for the last three complete calendar months, oldest first. The month labels update automatically, and the counts stay fixed until edited.
 
 ## Local development
 
@@ -24,6 +26,12 @@ npm start
 Tests use simulated upstream responses. The Node server serves the build and the two API routes on [port 3000](http://127.0.0.1:3000) by default. Set `HOST` and `PORT` to override the listening address. Both modes bind to localhost by default.
 
 The app has no login. Keep it private and put both the UI and API behind company access controls before giving others access. Search history is kept in page memory only, up to ten entries. Clear it from Recent lookups or refresh the page.
+
+## Vercel deployment
+
+Use the Vite preset at the repository root with `npm run build` and output directory `dist`. Deploy the whole repository so Vercel picks up both functions in `api/`. They use `server/lookup.js` to forward dashboard requests to the external subscription and billing services. No separate server or start command is needed on Vercel.
+
+Protect both preview and production deployments before enabling lookups. To check routing without sending subscriber data, POST an empty JSON object (`{}`) with `Content-Type: application/json` to `/api/subscription-logs` and `/api/billing-total` from an authenticated session. Both should return HTTP 400 with a JSON body of `null` before contacting the external services.
 
 ## SDP settings
 

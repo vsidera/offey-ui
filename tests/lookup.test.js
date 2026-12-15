@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Readable } from 'node:stream'
+import billingHandler from '../api/billing-total.js'
+import logsHandler from '../api/subscription-logs.js'
 import { lookup } from '../server/lookup.js'
 
 const query = { msisdn: '254700000001', offerCode: '001039337142' }
@@ -11,8 +13,12 @@ async function request(url, response, input = query) {
   const req = Object.assign(Readable.from([JSON.stringify(input)]), {
     url, method: 'POST', headers: { 'content-type': 'application/json' },
   })
+  return invoke(lookup, req, response)
+}
+
+async function invoke(handler, req, response) {
   const result = {}
-  await lookup(req, {
+  await handler(req, {
     writeHead(status, headers) {
       result.status = status
       assert.equal(headers['Cache-Control'], 'no-store')
@@ -24,6 +30,32 @@ async function request(url, response, input = query) {
   })
   return result
 }
+
+test('both Vercel functions accept parsed dashboard requests', async () => {
+  const log = { ip: '192.0.2.1', agent: 'Test' }
+  const total = { amount: 5, amountXTransactions: 15, transactionCount: 3 }
+  const req = { method: 'POST', headers: { 'content-type': 'application/json' }, body: query }
+  const subscription = await invoke(logsHandler, { ...req, url: logs }, Response.json({ logs: [log] }))
+  const charges = await invoke(billingHandler, { ...req, url: billing + '?source=test' }, Response.json(total))
+  assert.equal(subscription.status, 200)
+  assert.deepEqual(subscription.body, log)
+  assert.equal(charges.status, 200)
+  assert.deepEqual(charges.body, total)
+})
+
+test('Vercel rejects malformed, oversized and invalid requests before calling either service', async () => {
+  const req = { method: 'POST', url: logs, headers: { 'content-type': 'application/json' } }
+  for (const [request, expected] of [
+    [{ ...req, get body() { throw new SyntaxError() } }, 400],
+    [{ ...req, body: { ...query, padding: 'a'.repeat(1024) } }, 413],
+    [{ ...req, body: { ...query, offerCode: 'unknown' } }, 400],
+    [{ ...req, method: 'GET' }, 405],
+  ]) {
+    const { status, upstream } = await invoke(logsHandler, request)
+    assert.equal(status, expected)
+    assert.equal(upstream, undefined)
+  }
+})
 
 test('POST uses lowercase offercode and returns only the first IP and user agent', async () => {
   const first = { ip: '192.0.2.1', agent: 'First' }

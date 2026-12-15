@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   ArrowUpRight, Blocks, CalendarDays, Check, ChevronDown, ChevronRight, CircleAlert,
-  CircleHelp, Copy, Database, FileText, History, LoaderCircle, Menu, Music2,
+  CircleHelp, Copy, Database, FileText, Gamepad2, History, LoaderCircle, Menu, Music2,
   PanelLeft, Phone, Radio, RotateCcw, Search, Tag, Wallet, X,
 } from 'lucide-react'
 import '@fontsource/dm-sans/latin-400.css'
@@ -10,6 +10,7 @@ import '@fontsource/dm-sans/latin-500.css'
 import '@fontsource/dm-sans/latin-600.css'
 import '@fontsource/dm-sans/latin-700.css'
 import { EmptyArt, SignalWaves } from './Illustrations'
+import { Games, DataRewards } from './Products'
 import { defaultOfferCode, offerCodes, offerLabel, msisdnPattern } from './offers'
 import './styles.css'
 
@@ -25,20 +26,28 @@ const products = [
   { name: 'DIY', icon: Blocks },
   { name: 'Skiza', icon: Music2 },
   { name: 'Data', icon: Database },
-]
+  { name: 'Games', icon: Gamepad2 },
+] as const
 
-function Sidebar({ onSelect, onHelp }: { onSelect: () => void, onHelp: () => void }) {
+type Product = typeof products[number]['name']
+
+function Sidebar({ active, onSelect, onHelp }: {
+  active: Product, onSelect: (name: Product) => void, onHelp: () => void
+}) {
   return (
     <div className="sidebar-content">
       <img className="brand" src="/offey-logo.png" alt="Offey Media" />
       <nav aria-label="Products">
         <h2>Products</h2>
-        {products.map(({ name, icon: Icon }) => (
-          <button key={name} className="product" onClick={onSelect} aria-current={name === 'SDP' ? 'page' : undefined} disabled={name !== 'SDP'}>
-            <Icon /> {name}
-            {name !== 'SDP' && <span>Soon</span>}
-          </button>
-        ))}
+        {products.map(({ name, icon: Icon }) => {
+          const disabled = name === 'DIY' || name === 'Skiza'
+          return (
+            <button key={name} className="product" onClick={() => onSelect(name)} aria-current={name === active ? 'page' : undefined} disabled={disabled}>
+              <Icon /> {name}
+              {disabled && <span>Soon</span>}
+            </button>
+          )
+        })}
       </nav>
       <button className="help" onClick={onHelp}><CircleHelp /> Help center</button>
       <div className="workspace">
@@ -144,6 +153,7 @@ async function getResult<T>(service: string, query: Query, setResult: (result: R
 }
 
 function App() {
+  const [product, setProduct] = useState<Product>('SDP')
   const [collapsed, setCollapsed] = useState(false)
   const [panel, setPanel] = useState<Panel | null>(null)
   const [recent, setRecent] = useState<Query[]>([])
@@ -156,6 +166,17 @@ function App() {
   const input = useRef<HTMLInputElement>(null)
   const loading = log === 'loading' || total === 'loading'
   const close = () => setPanel(null)
+
+  useEffect(() => {
+    document.title = product + ' · Offey Media'
+  }, [product])
+
+  function selectProduct(name: Product) {
+    setProduct(name)
+    close()
+    window.scrollTo(0, 0)
+    if (name === 'SDP') input.current?.focus()
+  }
 
   function search(next: Query) {
     if (loading) return
@@ -186,7 +207,7 @@ function App() {
     input.current?.focus()
   }
 
-  const sidebar = <Sidebar onSelect={() => { close(); input.current?.focus() }} onHelp={() => setPanel('help')} />
+  const sidebar = <Sidebar active={product} onSelect={selectProduct} onHelp={() => setPanel('help')} />
   return (
     <div className={collapsed ? 'layout collapsed' : 'layout'}>
       <aside>{sidebar}</aside>
@@ -194,11 +215,13 @@ function App() {
         <header>
           <button className="icon-button toggle" aria-label="Toggle sidebar" aria-expanded={!collapsed} onClick={() => setCollapsed(!collapsed)}><PanelLeft /></button>
           <button className="icon-button menu" aria-label="Open menu" onClick={() => setPanel('products')}><Menu /></button>
-          <div className="breadcrumb">Products <ChevronRight /><strong>SDP</strong></div>
+          <div className="breadcrumb">Products <ChevronRight /><strong>{product}</strong></div>
           <div className="date"><CalendarDays />{new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</div>
-          <button className="history" onClick={() => setPanel('history')}><History /> Recent lookups</button>
+          {product === 'SDP' && <button className="history" onClick={() => setPanel('history')}><History /> Recent lookups</button>}
         </header>
-        <main>
+        {product === 'Games' && <Games />}
+        {product === 'Data' && <DataRewards />}
+        {product === 'SDP' && <main>
           <section className="card lookup" aria-labelledby="lookup-title">
             <div className="banner">
               <SignalWaves />
@@ -243,15 +266,15 @@ function App() {
               render={data => <dl><CopyValue label="IP address" value={data.ip} /><CopyValue label="User agent" value={data.agent} /></dl>} />
             <ResultCard<Total> billing query={query} result={total} retry={() => getResult<Total>('billing-total', query!, setTotal)}
               render={data => <div className="total">
-                Total billed
+                <span>Total billed amount</span>
                 <strong>{money.format(data.amountXTransactions)}</strong>
                 <dl className="breakdown">
-                  <div><dt>Per transaction</dt><dd>{money.format(data.amount)}</dd></div>
-                  <div><dt>Transactions</dt><dd>{data.transactionCount.toLocaleString('en-GB')}</dd></div>
+                  <div><dt>Amount per transaction</dt><dd>{money.format(data.amount)}</dd></div>
+                  <div><dt>No of transactions</dt><dd>{data.transactionCount.toLocaleString('en-GB')}</dd></div>
                 </dl>
               </div>} />
           </div>
-        </main>
+        </main>}
       </div>
       {panel && <Modal key={panel} title={panel === 'history' ? 'Recent lookups' : panel === 'products' ? 'Products' : 'Help center'} close={close}>
         {panel === 'products' ? sidebar : panel === 'history' ? (
@@ -268,6 +291,8 @@ function App() {
         ) : (
           <>
             <h2>Help center</h2>
+            <h3>Where do the Games and Data figures come from?</h3>
+            <p>Games shows sample rankings and previous winners. Data shows example reward counts for the last three complete months.</p>
             <h3>How do I look up a subscriber?</h3>
             <p>Enter the subscriber’s phone number (MSISDN) with the country code, for example 254700000001. Select the offer code, then choose Look up.</p>
             <h3>What do the results show?</h3>

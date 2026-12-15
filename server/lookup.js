@@ -73,18 +73,25 @@ export async function lookup(req, res, send) {
     res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
     res.end(JSON.stringify(payload))
   }
-  const service = services[req.url]
+  const service = services[req.url.split('?')[0]]
   if (!service) return reply(404, null)
   if (req.method !== 'POST') return reply(405, null)
   if (req.headers['content-type']?.split(';')[0] !== 'application/json') return reply(415, null)
   let input
   try {
-    let raw = ''
-    for await (const chunk of req) {
-      raw += chunk
-      if (raw.length > 1024) return reply(413, null)
+    if (Number(req.headers['content-length']) > 1024) return reply(413, null)
+    // Vercel supplies parsed JSON. The standalone Node server supplies a stream.
+    input = req.body
+    if (input === undefined) {
+      let raw = ''
+      for await (const chunk of req) {
+        raw += chunk
+        if (Buffer.byteLength(raw) > 1024) return reply(413, null)
+      }
+      input = JSON.parse(raw)
+    } else if (Buffer.byteLength(JSON.stringify(input)) > 1024) {
+      return reply(413, null)
     }
-    input = JSON.parse(raw)
     if (typeof input?.msisdn !== 'string' || !msisdnPattern.test(input.msisdn) || !offerCodes.includes(input.offerCode)) {
       return reply(400, null)
     }
