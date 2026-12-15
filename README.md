@@ -2,7 +2,7 @@
 
 SDP looks up subscription and billing information for one MSISDN and offer. Games and Data use sample figures. DIY and Skiza are reserved for future releases.
 
-Edit `src/Products.tsx` to change the sample data. Games lists players in rank order with prizes in KES and previous winners from newest to oldest. Data charts reward counts for the last three complete calendar months, oldest first. The month labels update automatically, and the counts stay fixed until edited.
+Edit `src/Products.tsx` to change the sample data. Games identifies players by masked Kenyan phone numbers and shows prizes in KES. Previous winners lists one winner per month for the last three complete calendar months, newest first. Data charts reward counts for the same months, oldest first. Month labels update automatically. The sample numbers, prizes, scores and counts stay fixed until edited.
 
 ## Local development
 
